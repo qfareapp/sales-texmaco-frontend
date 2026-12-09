@@ -67,7 +67,6 @@ const authMiddleware = (req, res, next) => {
 
 // Login endpoint
 router.post("/login", async (req, res) => {
-  console.log("Incoming login:", req.body);
   const { username, password } = req.body;
 
   const inspector = await InspectorAccount.findOne({
@@ -90,6 +89,23 @@ router.post("/login", async (req, res) => {
       username: inspector.username,
       mustChangePassword: Boolean(inspector.mustChangePassword),
     });
+  }
+
+  const reviewerName = process.env.HITECH_REVIEWER_USERNAME;
+  const reviewerPassword = process.env.HITECH_REVIEWER_PASSWORD;
+  const hitechSecret = process.env.HITECH_JWT_SECRET || '';
+  const reviewerConfigured = reviewerName && reviewerPassword && !USERS.some((entry) => entry.username === reviewerName);
+  if (reviewerConfigured && hitechSecret.length >= 32 && username === reviewerName && password === reviewerPassword) {
+    const token = jwt.sign({ username: reviewerName, role: 'hitech-reviewer' }, hitechSecret, { expiresIn: '8h' });
+    return res.json({ success: true, message: 'Login successful', token, role: 'hitech-reviewer', username: reviewerName, mustChangePassword: false });
+  }
+
+  const employeeName = process.env.HITECH_EMPLOYEE_USERNAME;
+  const employeePassword = process.env.HITECH_EMPLOYEE_PASSWORD;
+  const employeeConfigured = employeeName && employeePassword && employeeName !== reviewerName && !USERS.some((entry) => entry.username === employeeName);
+  if (employeeConfigured && hitechSecret.length >= 32 && username === employeeName && password === employeePassword) {
+    const token = jwt.sign({ username: employeeName, role: 'hitech-employee' }, hitechSecret, { expiresIn: '8h' });
+    return res.json({ success: true, message: 'Login successful', token, role: 'hitech-employee', username: employeeName, mustChangePassword: false });
   }
 
   const user = USERS.find(

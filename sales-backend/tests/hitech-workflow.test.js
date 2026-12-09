@@ -1,0 +1,33 @@
+﻿process.env.HITECH_JWT_SECRET = 'test-only-hitech-secret-at-least-32-characters';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const express = require('express');
+const jwt = require('jsonwebtoken');
+const Submission = require('../models/HiTechSubmission');
+const Target = require('../models/HiTechTarget');
+const Metric = require('../models/HiTechMetric');
+const router = require('../routes/hitech.routes');
+
+test('monthly entries save directly with the applicable target and can be edited by their owner', async t => {
+  const id = '507f1f77bcf86cd799439011';
+  const originals = { create: Submission.create, findOne: Submission.findOne, update: Submission.findOneAndUpdate, metric: Metric.findOne, metricById: Metric.findById, target: Target.findOne };
+  let record;
+  Metric.findOne = () => ({ lean: async () => ({ calculationMethod: 'direct', sourceKey: 'hse.near_miss' }) });
+  Metric.findById = () => ({ lean: async () => ({ calculationMethod: 'direct', sourceKey: 'hse.near_miss' }) });
+  Target.findOne = () => ({ sort: () => ({ lean: async () => ({ value: 90, direction: 'higher', effectiveFrom: '2026-04' }) }) });
+  Submission.create = async data => (record = { _id: id, ...data });
+  Submission.findOne = filter => ({ lean: async () => record && filter.createdBy === record.createdBy ? record : null });
+  Submission.findOneAndUpdate = async (filter, update) => filter.createdBy === record.createdBy ? (record = { ...record, ...update }) : null;
+  const app = express(); app.use(express.json()); app.use('/hitech', router);
+  const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => { server.close(); Submission.create = originals.create; Submission.findOne = originals.findOne; Submission.findOneAndUpdate = originals.update; Metric.findOne = originals.metric; Metric.findById = originals.metricById; Target.findOne = originals.target; });
+  const url = `http://127.0.0.1:${server.address().port}/hitech/submissions`;
+  const headers = username => ({ Authorization: `Bearer ${jwt.sign({ role: 'hitech-employee', username }, process.env.HITECH_JWT_SECRET)}`, 'Content-Type': 'application/json' });
+  let res = await fetch(url, { method: 'POST', headers: headers('writer'), body: JSON.stringify({ metric: id, period: '2026-04', value: 4 }) });
+  assert.equal(res.status, 201); assert.equal((await res.json()).status, 'saved');
+  assert.deepEqual(record.targetSnapshot, { value: 90, direction: 'higher', effectiveFrom: '2026-04' });
+  res = await fetch(`${url}/${id}`, { method: 'PATCH', headers: headers('writer'), body: JSON.stringify({ value: 5 }) });
+  assert.equal(res.status, 200); assert.equal((await res.json()).value, 5);
+  res = await fetch(`${url}/${id}`, { method: 'PATCH', headers: headers('other'), body: JSON.stringify({ value: 7 }) });
+  assert.equal(res.status, 404);
+});

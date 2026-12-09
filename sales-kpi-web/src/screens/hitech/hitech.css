@@ -1,0 +1,12 @@
+.hitech { background: #f4f7fb; min-height: 100vh; padding: 28px; color: #102a43; }
+.hitech h1 { font-size: 2rem; font-weight: 700; }.hitech h2 { font-size: 1.15rem; font-weight: 700; }
+.hitech header { margin-bottom: 24px; }.hitech p { color: #64748b; }.hitech-eyebrow { color: #0d9488 !important; font-weight: 700; letter-spacing: .08em; font-size: .75rem; }
+.hitech-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,320px),1fr)); gap: 20px; margin-bottom: 20px; }
+.hitech-card { background: white; padding: 22px; border-radius: 12px; box-shadow: 0 3px 16px #102a430c; }
+.hitech-form { display: grid; gap: 12px; }.hitech label { display: grid; gap: 5px; font-size: .9rem; font-weight: 600; }
+.hitech input,.hitech select,.hitech textarea { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; width: 100%; background: white; }
+.hitech button { background: #2563eb; border: 0; color: white; padding: 9px 15px; border-radius: 6px; }.hitech button:disabled { opacity: .55; }.hitech button.secondary { background: #64748b; margin-left: 6px; }.hitech button.small { padding: 4px 8px; font-size: .8rem; }
+@media(max-width: 600px) { .hitech { padding: 14px; } }
+.hitech-dashboard { margin-bottom: 20px; }.hitech-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 12px; margin-bottom: 20px; }
+.hitech-daily-dashboard { margin-bottom: 20px; }
+.hitech-daily-list { margin-bottom: 20px; }

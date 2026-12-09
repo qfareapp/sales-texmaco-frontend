@@ -46,6 +46,7 @@ import ProjectShortageDashboard from "./screens/shortage/ProjectShortageDashboar
 import TenderDashboard from "./screens/tender/TenderDashboard.jsx";
 import TenderAnalysisPage from "./screens/tender/TenderAnalysisPage.jsx";
 import TenderDetailPage from "./screens/tender/TenderDetailPage.jsx";
+import HiTechPage from './screens/hitech/HiTechPage.jsx';
 import TexmacoAccessPortal from './screens/login';
 import DocumentControlFormScreen from "./screens/DocumentControlFormScreen.jsx";
 import DocumentControlDashboardScreen from "./screens/DocumentControlDashboardScreen.jsx";
@@ -55,7 +56,7 @@ import './App.css';
 // ✅ Protected Route for role-based access
 import { Navigate } from "react-router-dom";
 
-function ProtectedRoute({ children, allowedRoles }) {
+function ProtectedRoute({ children, allowedRoles, allowMasterAdmin = true }) {
   const token = localStorage.getItem("token");
   const role = localStorage.getItem("role");
   const mustChangePassword = localStorage.getItem("mustChangePassword") === "true";
@@ -71,7 +72,7 @@ function ProtectedRoute({ children, allowedRoles }) {
   }
 
   // ✅ Step 2: If logged in but wrong role, deny access
-  if (!isMasterAdmin && !allowedRoles.includes(role)) {
+  if (!(isMasterAdmin && allowMasterAdmin) && !allowedRoles.includes(role)) {
     return <Navigate to="/login" replace />;
   }
 
@@ -91,7 +92,8 @@ const LayoutWrapper = ({ children }) => {
   const isMasterAdmin = role === "admin";
   const isWagonDataViewer = role === "wagon-data-viewer";
   const isQualityOnlyUser = isGroundInspector || isQualityAdmin || isWagonDataViewer;
-  const homePath = isWagonDataViewer ? "/quality/wagon-data-sheet/projects" : isQualityOnlyUser ? "/quality-dashboard" : "/";
+  const isHiTechUser = ['hitech-reviewer', 'hitech-employee'].includes(role);
+  const homePath = isHiTechUser ? '/hitech' : isWagonDataViewer ? "/quality/wagon-data-sheet/projects" : isQualityOnlyUser ? "/quality-dashboard" : "/";
 
   const [salesOpen, setSalesOpen] = useState(false);
   const [productionOpen, setProductionOpen] = useState(false);
@@ -175,6 +177,10 @@ const LayoutWrapper = ({ children }) => {
         📋 Home
       </Link>
     </li>
+
+    {isHiTechUser && <li><Link to="/hitech" className="nav-link text-white fw-bold" onClick={handleLinkClick}>Hi-Tech</Link></li>}
+
+    {!isHiTechUser && <>
 
     {/*<li>
       <Link to="/planning" className="nav-link text-white" onClick={handleLinkClick}>
@@ -709,6 +715,7 @@ const LayoutWrapper = ({ children }) => {
 )}
 
 
+    </>}
   </ul>
   <div
     className="d-lg-none"
@@ -745,6 +752,7 @@ function App() {
           {/* 🔓 Public Route */}
           <Route path="/login" element={<TexmacoAccessPortal />} />
           <Route path="/change-password" element={<InspectorPasswordChangePage />} />
+          <Route path="/hitech" element={<ProtectedRoute allowMasterAdmin={false} allowedRoles={['hitech-reviewer', 'hitech-employee']}><HiTechPage /></ProtectedRoute>} />
 
           {/* 🔒 Sales Module */}
           <Route

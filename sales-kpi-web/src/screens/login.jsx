@@ -30,6 +30,8 @@ export default function TexmacoAccessPortal() {
         }
 
         if (res.data.role === "admin") window.location.href = "/";
+        else if (res.data.role === "hitech-reviewer") window.location.href = "/hitech";
+        else if (res.data.role === "hitech-employee") window.location.href = "/hitech";
         else if (res.data.role === "quality-admin") window.location.href = "/quality-dashboard";
         else if (res.data.role === "sales") window.location.href = "/";
         else if (res.data.role === "production") window.location.href = "/production";
@@ -38,8 +40,7 @@ export default function TexmacoAccessPortal() {
         else if (res.data.role === "maintenance") window.location.href = "/maintenance/dashboard";
         else if (res.data.role === "wagon-data-viewer") window.location.href = "/quality/wagon-data-sheet/projects";
       }
-    } catch (err) {
-      console.error("Login Error:", err);
+    } catch (_err) {
       setError("Invalid username or password");
       setLoggingIn(false);
     }
